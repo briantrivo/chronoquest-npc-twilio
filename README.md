@@ -3,6 +3,7 @@
 Built for **Twilio Voice AI Hackathon** (`https://twilio.devpost.com/`, **$30,000 USD cash**, Track: **Track 2: The Voice-First NPC**).
 
 - **Live Browser Voice NPC Simulator (GitHub Pages):** https://briantrivo.github.io/chronoquest-npc-twilio/
+- **Public 1080p Demo Video (YouTube):** https://youtu.be/FR4VwOy0CPc
 - **GitHub Repository:** https://github.com/briantrivo/chronoquest-npc-twilio
 - **License:** MIT
 
