@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ChronoQuest NPC — Twilio ConversationRelay Voice-First RPG Stage</title>
+<style>
+  :root {
+    --bg: #0c0a18;
+    --panel: #16132b;
+    --border: #2e2954;
+    --violet: #9d7aff;
+    --cyan: #38e5d8;
+    --gold: #f8c652;
+    --rose: #ff5b84;
+    --text: #f0edff;
+    --muted: #9893bd;
+  }
+  * { box-sizing: border-box; font-family: "Inter", "Segoe UI", system-ui, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); padding: 18px; }
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 14px 18px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; margin-bottom: 14px;
+  }
+  .brand h1 { margin: 0; font-size: 20px; color: var(--cyan); }
+  .brand p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+  .pill {
+    padding: 8px 14px; border-radius: 999px; font-weight: 700; font-size: 13px;
+    border: 1px solid var(--violet); color: var(--violet); background: rgba(157,122,255,0.12);
+  }
+  .pill.win { border-color: var(--gold); color: var(--gold); background: rgba(248,198,82,0.14); }
+  .grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 14px; }
+  @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+  }
+  .card h2 { margin: 0 0 12px; font-size: 14px; color: var(--gold); text-transform: uppercase; letter-spacing: 0.9px; }
+  .npcs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .npc-card {
+    cursor: pointer; background: #100e22; border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px; transition: 0.15s;
+  }
+  .npc-card.active { border-color: var(--cyan); background: #142235; }
+  .npc-card .k { font-size: 11px; color: var(--gold); font-weight: 700; }
+  .npc-card .n { font-size: 14px; font-weight: 700; margin-top: 2px; }
+  .npc-card .v { font-size: 11px; color: var(--muted); }
+  canvas { width: 100%; height: 140px; background: #070612; border-radius: 8px; border: 1px solid #241f44; display: block; margin-bottom: 12px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; }
+  button {
+    cursor: pointer; border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px;
+    font-weight: 600; font-size: 13px; background: #211c40; color: var(--text);
+  }
+  button:hover { border-color: var(--cyan); }
+  button.barge { border-color: rgba(255,91,132,0.6); color: #ff99b3; }
+  button.primary { background: #173344; border-color: var(--cyan); color: var(--cyan); }
+  .hud { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+  .stat { background: #100d21; border: 1px solid #28234c; border-radius: 8px; padding: 10px; }
+  .stat .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+  .stat .val { font-size: 18px; font-weight: 700; margin-top: 3px; }
+  .wire {
+    background: #070611; border: 1px solid #231e42; border-radius: 8px; padding: 10px;
+    height: 220px; overflow-y: auto; font-family: ui-monospace, monospace; font-size: 12px; color: #b8b2df;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>ChronoQuest NPC · Twilio ConversationRelay Voice-First RPG</h1>
+    <p>Multi-Persona Neural Voice Switching (DTMF 1/2/3) · Live Barge-In Memory · d20 Clearance &amp; Cryo-Cell Quest</p>
+  </div>
+  <div id="stagePill" class="pill">STAGE: AIRLOCK_ARRIVAL</div>
+</header>
+
+<div class="grid">
+  <div class="card">
+    <h2>Active Voice NPCs (Press 1, 2, or 3 mid-call)</h2>
+    <div class="npcs">
+      <div id="npc-captain-kael" class="npc-card active" onclick="dtmf('1')">
+        <div class="k">DTMF [1] · Matthew-Neural</div>
+        <div class="n">Captain Kael</div>
+        <div class="v">Dockyard Security Chief</div>
+      </div>
+      <div id="npc-oracle-nyx" class="npc-card" onclick="dtmf('2')">
+        <div class="k">DTMF [2] · Joanna-Neural</div>
+        <div class="n">Oracle Nyx</div>
+        <div class="v">Void Beacon Mystic</div>
+      </div>
+      <div id="npc-broker-vex" class="npc-card" onclick="dtmf('3')">
+        <div class="k">DTMF [3] · Justin-Neural</div>
+        <div class="n">Broker Vex</div>
+        <div class="v">Freeport Salvage Dealer</div>
+      </div>
+    </div>
+
+    <canvas id="voiceWave" width="760" height="140"></canvas>
+
+    <div class="controls">
+      <button class="primary" onclick="speak('Requesting transponder clearance at Dock 9')">"Request transponder clearance"</button>
+      <button onclick="speak('Buy fuel cryo with credits')">"Buy Cryo-Cell (50 credits)"</button>
+      <button onclick="speak('Channel the cryo beacon anomaly')">"Ignite Void Beacon"</button>
+      <button class="barge" onclick="bargeIn()">Barge-In Interrupt Mid-Sentence</button>
+      <button onclick="resetQuest()">New Call Session</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Caller Quest HUD &amp; ConversationRelay Wire</h2>
+    <div class="hud">
+      <div class="stat"><div class="lbl">Credits</div><div id="hCredits" class="val">120 cr</div></div>
+      <div class="stat"><div class="lbl">Shield Hull</div><div id="hHull" class="val">100%</div></div>
+      <div class="stat"><div class="lbl">Active Voice</div><div id="hVoice" class="val">Matthew-Neural</div></div>
+      <div class="stat"><div class="lbl">Inventory</div><div id="hInv" class="val">Transponder-Key</div></div>
+    </div>
+    <div id="wireLog" class="wire"></div>
+  </div>
+</div>
+
+<script>
+const PERSONAS = {
+  "1": { id: "captain-kael", name: "Captain Kael", voice: "Matthew-Neural", greet: "Dock 9 Airlock. State your ship transponder, spacer, or I seal the bulkhead." },
+  "2": { id: "oracle-nyx", name: "Oracle Nyx", voice: "Joanna-Neural", greet: "I heard your signal tear across the cryo-relay before you dialed." },
+  "3": { id: "broker-vex", name: "Broker Vex", voice: "Justin-Neural", greet: "Keep your voice low, traveler. Credits talk on this frequency." }
+};
+
+let activeId = "captain-kael";
+let credits = 120;
+let hull = 100;
+let stage = "AIRLOCK_ARRIVAL";
+let inv = ["Transponder-Key", "Plasma-Ration"];
+let interrupted = false;
+let waveEnergy = 0.25;
+let t = 0;
+
+function logWire(tag, text) {
+  const box = document.getElementById("wireLog");
+  const el = document.createElement("div");
+  el.textContent = `${tag} ${text}`;
+  box.prepend(el);
+  while (box.children.length > 30) box.removeChild(box.lastChild);
+}
+
+function syncUI() {
+  Object.values(PERSONAS).forEach((p) => {
+    document.getElementById(`npc-${p.id}`).classList.toggle("active", p.id === activeId);
+  });
+  const activeP = Object.values(PERSONAS).find((p) => p.id === activeId);
+  document.getElementById("hCredits").textContent = `${credits} cr`;
+  document.getElementById("hHull").textContent = `${hull}%`;
+  document.getElementById("hVoice").textContent = activeP.voice;
+  document.getElementById("hInv").textContent = inv.join(", ");
+  const pill = document.getElementById("stagePill");
+  pill.textContent = `STAGE: ${stage}`;
+  pill.className = stage === "QUEST_VICTORY" ? "pill win" : "pill";
+}
+
+function dtmf(key) {
+  const p = PERSONAS[key];
+  activeId = p.id;
+  waveEnergy = 1.0;
+  logWire("[WS IN dtmf]", JSON.stringify({ type: "dtmf", digit: key }));
+  logWire("[WS OUT text]", JSON.stringify({ type: "text", persona: p.id, voice: p.voice, token: p.greet, last: true }));
+  syncUI();
+}
+
+function bargeIn() {
+  interrupted = true;
+  waveEnergy = 1.25;
+  logWire("[WS IN interrupt]", JSON.stringify({ type: "interrupt", utteranceUntilInterrupt: "Stay sharp, traveler—" }));
+  logWire("[WS OUT interrupt_ack]", `{"type":"interrupt_ack","persona":"${activeId}"}`);
+}
+
+function speak(line) {
+  waveEnergy = 1.1;
+  logWire("[WS IN prompt]", JSON.stringify({ type: "prompt", voicePrompt: line }));
+  const prefix = interrupted ? "Whoa—easy, don't cut my comm-channel mid-breath! " : "";
+  interrupted = false;
+  let reply = "";
+  if (line.includes("transponder")) {
+    stage = "BEACON_BAY_UNLOCKED";
+    reply = `${prefix}Roll 16! Captain Kael drops the blast shield: Bay 7 is open. Press 3 to bargain with Broker Vex.`;
+  } else if (line.includes("Buy Cryo")) {
+    if (credits >= 50) {
+      credits -= 50;
+      if (!inv.includes("Cryo-Cell")) inv.push("Cryo-Cell");
+      activeId = "broker-vex";
+      reply = `${prefix}Fifty credits locked in. Cryo-Cell added! Press 2 to hand it to Oracle Nyx.`;
+    } else {
+      reply = `${prefix}Short on credits! Only ${credits} cr remaining.`;
+    }
+  } else if (line.includes("Beacon")) {
+    activeId = "oracle-nyx";
+    if (inv.includes("Cryo-Cell")) {
+      stage = "QUEST_VICTORY";
+      reply = `${prefix}The Cryo-Cell ignites the Void Beacon! Time stabilizes across Orbital Dock 9. Mission complete!`;
+    } else {
+      reply = `${prefix}The Void Beacon is starving for a Cryo-Cell! Press 3 to buy one from Broker Vex.`;
+    }
+  }
+  logWire("[WS OUT text]", JSON.stringify({ type: "text", persona: activeId, stage, credits, token: reply, last: true }));
+  syncUI();
+}
+
+function resetQuest() {
+  activeId = "captain-kael"; credits = 120; hull = 100; stage = "AIRLOCK_ARRIVAL";
+  inv = ["Transponder-Key", "Plasma-Ration"]; interrupted = false;
+  document.getElementById("wireLog").innerHTML = "";
+  logWire("[SETUP]", `{"type":"setup","callSid":"CA-CHRONO-WEB"}`);
+  syncUI();
+}
+
+const canvas = document.getElementById("voiceWave");
+const ctx = canvas.getContext("2d");
+function draw() {
+  t += 0.06;
+  waveEnergy = Math.max(0.18, waveEnergy * 0.96);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const col = activeId === "captain-kael" ? "#38e5d8" : activeId === "oracle-nyx" ? "#9d7aff" : "#f8c652";
+  ctx.strokeStyle = col; ctx.lineWidth = 2.6; ctx.beginPath();
+  for (let x = 0; x < canvas.width; x += 4) {
+    const env = Math.sin((x / canvas.width) * Math.PI);
+    const y = 70 + Math.sin(x * 0.03 + t * 3) * Math.cos(x * 0.01 - t) * 44 * waveEnergy * env;
+    if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  requestAnimationFrame(draw);
+}
+resetQuest();
+draw();
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "chronoquest-npc-twilio",
+  "version": "1.0.0",
+  "description": "ChronoQuest NPC — Voice-First Multi-Persona RPG Character Engine for Twilio ConversationRelay (Track 2: The Voice-First NPC)",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.mjs",
+    "demo": "node src/cliDemo.mjs",
+    "test": "node --test tests/chronoquest.test.mjs"
+  },
+  "author": "Brian Vo",
+  "license": "MIT"
+}
